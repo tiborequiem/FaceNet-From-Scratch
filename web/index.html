@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Eigenfaces &amp; 2-Layer NN: Optical Darkroom Workbench</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Instrument Navigation Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square">
+            <path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4" />
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 5v2M12 17v2M5 12h2M17 12h2" />
+          </svg>
+        </span>
+        <div class="brand-text">
+          <h1>Eigenfaces Optical Bench</h1>
+          <span class="brand-sub">Olivetti 64×64 · SVD PCA · 2-Layer MLP</span>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist" aria-label="Workbench Views">
+        <button class="nav-tab is-active" role="tab" aria-selected="true" data-tab="pca">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <rect x="3" y="3" width="8" height="8" rx="1" />
+            <rect x="13" y="3" width="8" height="8" rx="1" />
+            <rect x="3" y="13" width="8" height="8" rx="1" />
+            <rect x="13" y="13" width="8" height="8" rx="1" />
+          </svg>
+          <span>PCA &amp; Eigenfaces</span>
+        </button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-tab="morph">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6" />
+          </svg>
+          <span>Latent &amp; Morph</span>
+        </button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-tab="nn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <circle cx="5" cy="7" r="2.2" />
+            <circle cx="5" cy="17" r="2.2" />
+            <circle cx="12" cy="12" r="2.2" />
+            <circle cx="19" cy="7" r="2.2" />
+            <circle cx="19" cy="17" r="2.2" />
+            <path d="M7 8l3.2 2.8M7 16l3.2-2.8M13.8 10.8L17 8M13.8 13.2L17 16" />
+          </svg>
+          <span>Neural Net Lab</span>
+        </button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-tab="experiments">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M3 3v18h18" />
+            <path d="M7 15l4-5 4 3 5-7" />
+          </svg>
+          <span>Experiments Arena</span>
+        </button>
+      </nav>
+
+      <div class="topbar-meta">
+        <label class="toggle-pill" title="Toggle pixelated vs smooth interpolation on 64×64 faces">
+          <input type="checkbox" id="pixelated-toggle" checked />
+          <span class="toggle-track"></span>
+          <span class="toggle-label">Crisp Pixels</span>
+        </label>
+        <div class="status-pill" id="engine-status">
+          <span class="status-dot"></span>
+          <span class="mono">LOADING</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Workspace Area -->
+    <main class="workspace">
+      <!-- ==================== TAB 1: PCA & EIGENFACES ==================== -->
+      <section class="view is-active" id="view-pca" role="tabpanel">
+        <div class="split-layout">
+          <!-- Left Rail: Specimen Selector & SVD Proof -->
+          <aside class="panel rail-panel">
+            <div class="panel-head">
+              <h2>Specimen Contact Sheet</h2>
+              <div class="segmented" id="pca-split-select" role="group" aria-label="Dataset split">
+                <button type="button" class="seg-btn is-active" data-split="val">Val (80)</button>
+                <button type="button" class="seg-btn" data-split="test">Test (80)</button>
+                <button type="button" class="seg-btn" data-split="train">Train (240)</button>
+              </div>
+            </div>
+
+            <div class="featured-row">
+              <span class="field-label">Notebook Featured Val</span>
+              <div class="chip-row" id="featured-chips">
+                <button type="button" class="chip is-active" data-idx="0">#0</button>
+                <button type="button" class="chip" data-idx="18">#18</button>
+                <button type="button" class="chip" data-idx="42">#42</button>
+                <button type="button" class="chip" data-idx="65">#65</button>
+              </div>
+            </div>
+
+            <div class="contact-grid" id="pca-contact-grid" aria-label="Face specimen thumbnails">
+              <!-- Populated by JS -->
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="svd-proof-box">
+              <div class="proof-head">
+                <span class="field-label">SVD vs. sklearn.PCA Equivalence</span>
+                <span class="badge badge-pass">VERIFIED</span>
+              </div>
+              <dl class="kv-list mono" id="svd-check-list">
+                <div><dt>Max |EVR diff|</dt><dd id="chk-evr">n/a</dd></div>
+                <div><dt>Max |SV diff|</dt><dd id="chk-sv">n/a</dd></div>
+                <div><dt>Max |Recon k=50|</dt><dd id="chk-rec">n/a</dd></div>
+                <div><dt>Selected k₉₅</dt><dd id="chk-k95">n/a</dd></div>
+              </dl>
+            </div>
+          </aside>
+
+          <!-- Main Bench: Reconstruction Enlarger + Eigenfaces + Variance Plots -->
+          <div class="bench-stack">
+            <!-- Top Row: Optical Enlarger Plate -->
+            <section class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>Optical Reconstruction Bench</h2>
+                  <p class="panel-desc" id="recon-subject-caption">Subject: pending · Split: val</p>
+                </div>
+                <div class="preset-row">
+                  <span class="field-label">Snap k:</span>
+                  <button type="button" class="btn-ghost btn-sm" data-k-preset="10">k=10</button>
+                  <button type="button" class="btn-ghost btn-sm" data-k-preset="50">k=50</button>
+                  <button type="button" class="btn-ghost btn-sm is-accent" id="btn-k95-preset" data-k-preset="95">k₉₅=95</button>
+                  <button type="button" class="btn-ghost btn-sm" data-k-preset="100">k=100</button>
+                  <button type="button" class="btn-ghost btn-sm" data-k-preset="200">k=200</button>
+                </div>
+              </div>
+
+              <div class="enlarger-grid">
+                <div class="specimen-plate">
+                  <div class="plate-frame">
+                    <canvas id="canvas-orig" width="64" height="64"></canvas>
+                  </div>
+                  <div class="plate-meta">
+                    <span class="plate-title">Original Input <span class="mono">x</span></span>
+                    <span class="mono dim">64×64 (4096-D)</span>
+                  </div>
+                </div>
+
+                <div class="specimen-plate is-primary">
+                  <div class="plate-frame">
+                    <canvas id="canvas-recon" width="64" height="64"></canvas>
+                  </div>
+                  <div class="plate-meta">
+                    <span class="plate-title">Reconstruction <span class="mono">x̂ₖ</span></span>
+                    <span class="mono accent" id="recon-k-tag">k = 50</span>
+                  </div>
+                </div>
+
+                <div class="specimen-plate">
+                  <div class="plate-frame">
+                    <canvas id="canvas-residual" width="64" height="64"></canvas>
+                  </div>
+                  <div class="plate-meta">
+                    <span class="plate-title">Residual Error <span class="mono">|x − x̂ₖ|</span></span>
+                    <span class="mono dim">5× Amplified Heat</span>
+                  </div>
+                </div>
+
+                <div class="specimen-plate">
+                  <div class="plate-frame">
+                    <canvas id="canvas-mean" width="64" height="64"></canvas>
+                  </div>
+                  <div class="plate-meta">
+                    <span class="plate-title">Training Mean <span class="mono">μ</span></span>
+                    <span class="mono dim">240 Train Faces</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Slider & Telemetry Strip -->
+              <div class="slider-strip">
+                <div class="slider-header">
+                  <label for="k-slider" class="slider-label">
+                    Principal Components <span class="mono accent" id="k-slider-val">k = 50</span>
+                  </label>
+                  <span class="mono dim" id="k-range-hint">1 to 239 (full rank minus 1)</span>
+                </div>
+                <input type="range" id="k-slider" min="1" max="239" value="50" class="range-input" />
+                <div class="telemetry-strip">
+                  <div class="telemetry-cell">
+                    <span class="t-label">Face MSE</span>
+                    <span class="t-val mono" id="tel-mse">0.00000</span>
+                  </div>
+                  <div class="telemetry-cell">
+                    <span class="t-label">Val Split MSE</span>
+                    <span class="t-val mono" id="tel-val-mse">0.00000</span>
+                  </div>
+                  <div class="telemetry-cell">
+                    <span class="t-label">PSNR</span>
+                    <span class="t-val mono" id="tel-psnr">0.00 dB</span>
+                  </div>
+                  <div class="telemetry-cell">
+                    <span class="t-label">Explained Variance</span>
+                    <span class="t-val mono accent" id="tel-var">0.00%</span>
+                  </div>
+                  <div class="telemetry-cell">
+                    <span class="t-label">Compression</span>
+                    <span class="t-val mono" id="tel-comp">0.0×</span>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Middle Row: Eigenfaces Gallery + Selected Eigenface Inspector -->
+            <section class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>Top 24 Eigenfaces (Principal Directions)</h2>
+                  <p class="panel-desc">Click any eigenface to inspect its optical polarity map and variance share</p>
+                </div>
+                <div class="segmented" id="eigen-mode-select" role="group" aria-label="Eigenface color mode">
+                  <button type="button" class="seg-btn is-active" data-emode="polarity">Polarity (Cyan / Amber)</button>
+                  <button type="button" class="seg-btn" data-emode="gray">Silver Gelatin</button>
+                </div>
+              </div>
+
+              <div class="eigen-workbench">
+                <div class="eigen-grid" id="eigen-grid">
+                  <!-- 24 eigenface canvases -->
+                </div>
+                <div class="eigen-inspector">
+                  <div class="plate-frame inspector-frame">
+                    <canvas id="canvas-eigen-focus" width="64" height="64"></canvas>
+                  </div>
+                  <div class="inspector-stats">
+                    <div class="inspector-title mono" id="eigen-focus-title">PC 1</div>
+                    <dl class="kv-list mono">
+                      <div><dt>Variance Share</dt><dd id="eigen-focus-evr">n/a</dd></div>
+                      <div><dt>Cumulative</dt><dd id="eigen-focus-cum">n/a</dd></div>
+                      <div><dt>Singular Value</dt><dd id="eigen-focus-sv">n/a</dd></div>
+                      <div><dt>Selected Face Coeff</dt><dd id="eigen-focus-coeff">n/a</dd></div>
+                    </dl>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Bottom Row: Explained Variance & Spectrum Decay Charts -->
+            <section class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>PCA Variance &amp; Eigenvalue Spectrum</h2>
+                  <p class="panel-desc">Hover across components to inspect exact variance retention and spectral decay</p>
+                </div>
+              </div>
+              <div class="dual-charts">
+                <div class="chart-card">
+                  <div class="chart-title">Cumulative Explained Variance (%)</div>
+                  <div class="svg-host" id="chart-cum-var"></div>
+                </div>
+                <div class="chart-card">
+                  <div class="chart-title">Eigenvalue Spectrum Decay (Log Scale)</div>
+                  <div class="svg-host" id="chart-spectrum"></div>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: LATENT & MORPH STUDIO ==================== -->
+      <section class="view" id="view-morph" role="tabpanel">
+        <div class="morph-layout">
+          <!-- Left: Real-time Face Synthesizer & Blend -->
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Eigen-Slider Face Synthesizer</h2>
+                <p class="panel-desc">Manipulate the top 12 eigen-coordinates directly in real time: x̂ = μ + Σ zᵢ uᵢ</p>
+              </div>
+              <div class="btn-row">
+                <button type="button" class="btn-ghost btn-sm" id="btn-morph-mean">Reset to Mean μ</button>
+                <button type="button" class="btn-ghost btn-sm" id="btn-morph-random">Random Sample</button>
+                <button type="button" class="btn-primary btn-sm" id="btn-morph-reset-subject">Load Subject A</button>
+              </div>
+            </div>
+
+            <div class="morph-stage">
+              <div class="morph-preview-col">
+                <div class="specimen-plate is-primary">
+                  <div class="plate-frame plate-frame-lg">
+                    <canvas id="canvas-morph-out" width="64" height="64"></canvas>
+                  </div>
+                  <div class="plate-meta">
+                    <span class="plate-title">Synthesized Face</span>
+                    <span class="mono accent" id="morph-norm-readout">‖z‖ = 0.00</span>
+                  </div>
+                </div>
+
+                <!-- Two-Subject PCA Interpolation -->
+                <div class="blend-box">
+                  <div class="blend-head">
+                    <span class="field-label">Latent Linear Interpolation (A ↔ B)</span>
+                    <span class="mono accent" id="blend-alpha-val">α = 0.00</span>
+                  </div>
+                  <div class="blend-selectors">
+                    <label class="select-field">
+                      <span>Subject A</span>
+                      <select id="blend-a-select"></select>
+                    </label>
+                    <label class="select-field">
+                      <span>Subject B</span>
+                      <select id="blend-b-select"></select>
+                    </label>
+                  </div>
+                  <input type="range" id="blend-slider" min="0" max="100" value="0" class="range-input" />
+                </div>
+              </div>
+
+              <div class="eigen-sliders-grid" id="morph-sliders">
+                <!-- 12 PC sliders generated by JS -->
+              </div>
+            </div>
+          </section>
+
+          <!-- Right: Interactive 2D PCA Latent Space Scatter -->
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>2D PCA Latent Projection (400 Faces)</h2>
+                <p class="panel-desc">Hover points to preview face; click any point to load its coordinates into the synthesizer</p>
+              </div>
+              <div class="axis-pickers">
+                <label class="select-field compact">
+                  <span>X</span>
+                  <select id="latent-x-pc"></select>
+                </label>
+                <label class="select-field compact">
+                  <span>Y</span>
+                  <select id="latent-y-pc"></select>
+                </label>
+              </div>
+            </div>
+
+            <div class="latent-wrap">
+              <div class="svg-host latent-svg" id="chart-latent-scatter"></div>
+              <div class="latent-hover-card" id="latent-hover-card">
+                <div class="plate-frame plate-frame-sm">
+                  <canvas id="canvas-latent-hover" width="64" height="64"></canvas>
+                </div>
+                <div class="latent-hover-info">
+                  <div class="mono" id="latent-hover-sub">Hover a point</div>
+                  <div class="mono dim" id="latent-hover-coords">Click to load into synthesizer</div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: NEURAL NET TRAINING LAB ==================== -->
+      <section class="view" id="view-nn" role="tabpanel">
+        <div class="nn-layout">
+          <!-- Left Controls: Hyperparameters & Gradient Check -->
+          <aside class="panel rail-panel">
+            <div class="panel-head">
+              <h2>2-Layer MLP Config</h2>
+              <span class="mono dim">He Init · ReLU · Softmax</span>
+            </div>
+
+            <form id="nn-form" class="control-form">
+              <div class="control-group">
+                <div class="control-row">
+                  <label for="nn-k">PCA Input Dim (k)</label>
+                  <span class="mono accent" id="nn-k-val">95</span>
+                </div>
+                <input type="range" id="nn-k" min="10" max="239" value="95" class="range-input" />
+              </div>
+
+              <div class="control-group">
+                <div class="control-row">
+                  <label for="nn-h">Hidden Units (h)</label>
+                  <span class="mono accent" id="nn-h-val">128</span>
+                </div>
+                <input type="range" id="nn-h" min="16" max="512" step="16" value="128" class="range-input" />
+              </div>
+
+              <div class="control-group">
+                <div class="control-row">
+                  <label for="nn-dropout">Inverted Dropout (p)</label>
+                  <span class="mono accent" id="nn-dropout-val">0.00</span>
+                </div>
+                <input type="range" id="nn-dropout" min="0" max="0.7" step="0.05" value="0" class="range-input" />
+              </div>
+
+              <div class="control-row-2">
+                <label class="input-field">
+                  <span>Learning Rate (η)</span>
+                  <input type="number" id="nn-lr" value="0.05" min="0.001" max="0.5" step="0.005" />
+                </label>
+                <label class="input-field">
+                  <span>Momentum (β)</span>
+                  <input type="number" id="nn-beta" value="0.0" min="0" max="0.99" step="0.05" />
+                </label>
+              </div>
+
+              <div class="control-row-2">
+                <label class="input-field">
+                  <span>Batch Size</span>
+                  <select id="nn-bs">
+                    <option value="1">1 (Pure SGD)</option>
+                    <option value="8">8</option>
+                    <option value="16">16</option>
+                    <option value="32" selected>32 (Mini-Batch)</option>
+                    <option value="64">64</option>
+                    <option value="240">240 (Full Batch)</option>
+                  </select>
+                </label>
+                <label class="input-field">
+                  <span>Epochs</span>
+                  <input type="number" id="nn-epochs" value="150" min="10" max="300" step="10" />
+                </label>
+              </div>
+
+              <button type="submit" class="btn-primary btn-full" id="btn-train-nn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <polygon points="6 4 20 12 6 20 6 4" />
+                </svg>
+                <span>Train Network</span>
+              </button>
+            </form>
+
+            <div class="divider"></div>
+
+            <!-- Finite-Difference Gradient Check -->
+            <div class="grad-box">
+              <div class="proof-head">
+                <span class="field-label">Finite-Diff Gradient Check</span>
+                <button type="button" class="btn-ghost btn-sm" id="btn-grad-check">Run Check</button>
+              </div>
+              <p class="panel-desc">Verifies analytical backprop against centered finite differences (ε = 10⁻⁷, threshold &lt; 10⁻⁶).</p>
+              <div id="grad-check-output" class="grad-results mono">
+                <span class="dim">Click "Run Check" to verify W1, b1, W2, b2.</span>
+              </div>
+            </div>
+          </aside>
+
+          <!-- Right Diagnostics: Telemetry + Loss/Acc Curves + Test Set Classifier Inspector -->
+          <div class="bench-stack">
+            <section class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>Training Telemetry &amp; Convergence</h2>
+                  <p class="panel-desc" id="nn-arch-summary">Architecture: 95 → 128 (ReLU) → 40 (Softmax)</p>
+                </div>
+                <span class="mono dim" id="nn-runtime-badge">Ready</span>
+              </div>
+
+              <div class="telemetry-strip">
+                <div class="telemetry-cell">
+                  <span class="t-label">Train Accuracy</span>
+                  <span class="t-val mono" id="nn-met-tr-acc">n/a</span>
+                </div>
+                <div class="telemetry-cell">
+                  <span class="t-label">Val Accuracy</span>
+                  <span class="t-val mono cyan" id="nn-met-va-acc">n/a</span>
+                </div>
+                <div class="telemetry-cell">
+                  <span class="t-label">Test Accuracy (80)</span>
+                  <span class="t-val mono emerald" id="nn-met-te-acc">n/a</span>
+                </div>
+                <div class="telemetry-cell">
+                  <span class="t-label">Test Loss</span>
+                  <span class="t-val mono" id="nn-met-te-loss">n/a</span>
+                </div>
+                <div class="telemetry-cell">
+                  <span class="t-label">Active ReLU / Params</span>
+                  <span class="t-val mono" id="nn-met-sparsity">n/a</span>
+                </div>
+              </div>
+
+              <div class="dual-charts">
+                <div class="chart-card">
+                  <div class="chart-title">Cross-Entropy Loss (Train vs. Val)</div>
+                  <div class="svg-host" id="chart-nn-loss"></div>
+                </div>
+                <div class="chart-card">
+                  <div class="chart-title">Classification Accuracy (%)</div>
+                  <div class="svg-host" id="chart-nn-acc"></div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Held-Out Test Set Classifier Inspector -->
+            <section class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>Held-Out Test Set Inspector (80 Faces)</h2>
+                  <p class="panel-desc">Inspect softmax confidence and misclassifications on unseen test faces</p>
+                </div>
+                <div class="segmented" id="test-filter-select" role="group" aria-label="Filter test predictions">
+                  <button type="button" class="seg-btn is-active" data-filter="all">All (80)</button>
+                  <button type="button" class="seg-btn" data-filter="wrong">Misclassified</button>
+                  <button type="button" class="seg-btn" data-filter="correct">Correct</button>
+                </div>
+              </div>
+
+              <div class="inspector-split">
+                <div class="test-gallery" id="nn-test-gallery">
+                  <!-- Test thumbnails -->
+                </div>
+                <div class="prediction-detail" id="nn-pred-detail">
+                  <div class="pred-empty dim">Train the network to inspect individual test predictions and softmax probabilities.</div>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: EXPERIMENTS ARENA ==================== -->
+      <section class="view" id="view-experiments" role="tabpanel">
+        <div class="bench-stack">
+          <!-- Experiment 1: Optimizers -->
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Experiment 1: Optimizer Dynamics (3-Seed Mean ± SD)</h2>
+                <p class="panel-desc">Batch GD (bs=240) vs. Pure SGD (bs=1) vs. Mini-Batch SGD (bs=32) vs. Momentum (bs=32, β=0.9)</p>
+              </div>
+              <div class="exp-controls">
+                <label class="input-field inline">
+                  <span>η</span>
+                  <input type="number" id="exp1-lr" value="0.02" min="0.002" max="0.2" step="0.005" />
+                </label>
+                <label class="input-field inline">
+                  <span>Epochs</span>
+                  <input type="number" id="exp1-epochs" value="120" min="30" max="200" step="10" />
+                </label>
+                <button type="button" class="btn-primary btn-sm" id="btn-run-exp1">Run 3-Seed Suite</button>
+              </div>
+            </div>
+
+            <div class="tri-charts">
+              <div class="chart-card">
+                <div class="chart-title">Epoch Convergence (Log Train Loss)</div>
+                <div class="svg-host" id="chart-exp1-loss"></div>
+              </div>
+              <div class="chart-card">
+                <div class="chart-title">Gradient Bumpiness (First 120 Steps)</div>
+                <div class="svg-host" id="chart-exp1-bump"></div>
+              </div>
+              <div class="chart-card">
+                <div class="chart-title">Validation Accuracy (3-Seed Mean ± SD)</div>
+                <div class="svg-host" id="chart-exp1-acc"></div>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table class="metrology-table" id="table-exp1">
+                <thead>
+                  <tr>
+                    <th>Optimizer</th>
+                    <th>Final Train Loss</th>
+                    <th>Val Accuracy</th>
+                    <th>Test Accuracy</th>
+                    <th>Step Bumpiness (SD ΔL)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td colspan="5" class="dim">Run Experiment 1 to compute 3-seed benchmarks.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- Experiment 2: Inverted Dropout -->
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Experiment 2: Inverted Dropout Regularization (p ∈ {0.0, 0.2, 0.5})</h2>
+                <p class="panel-desc">Evaluating generalization gap closing and validation loss calibration (h=256, Momentum β=0.9, 3 Seeds)</p>
+              </div>
+              <div class="exp-controls">
+                <label class="input-field inline">
+                  <span>Hidden h</span>
+                  <input type="number" id="exp2-h" value="256" min="64" max="512" step="32" />
+                </label>
+                <label class="input-field inline">
+                  <span>η</span>
+                  <input type="number" id="exp2-lr" value="0.03" min="0.005" max="0.2" step="0.005" />
+                </label>
+                <label class="input-field inline">
+                  <span>Epochs</span>
+                  <input type="number" id="exp2-epochs" value="150" min="30" max="220" step="10" />
+                </label>
+                <button type="button" class="btn-primary btn-sm" id="btn-run-exp2">Run Dropout Suite</button>
+              </div>
+            </div>
+
+            <div class="tri-charts">
+              <div class="chart-card">
+                <div class="chart-title">Train (Solid) vs. Val (Dashed) Accuracy</div>
+                <div class="svg-host" id="chart-exp2-tv"></div>
+              </div>
+              <div class="chart-card">
+                <div class="chart-title">Generalization Gap (Train − Val %)</div>
+                <div class="svg-host" id="chart-exp2-gap"></div>
+              </div>
+              <div class="chart-card">
+                <div class="chart-title">Validation Loss Calibration</div>
+                <div class="svg-host" id="chart-exp2-vloss"></div>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table class="metrology-table" id="table-exp2">
+                <thead>
+                  <tr>
+                    <th>Dropout p</th>
+                    <th>Train Acc</th>
+                    <th>Final Val Acc</th>
+                    <th>Best Val Acc</th>
+                    <th>Gen Gap</th>
+                    <th>Final Val Loss</th>
+                    <th>Test Acc</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td colspan="7" class="dim">Run Experiment 2 to measure dropout regularization.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>
