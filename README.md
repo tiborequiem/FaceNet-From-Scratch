@@ -37,6 +37,7 @@ This project solves that in three stages:
 ## Dataset & Leakage-Free Split
 
 - **Dataset:** AT&T Olivetti Faces (`N = 400`, `64 × 64` grayscale pixels in `[0, 1]`, `d = 4096`, `C = 40` classes).
+  - *Note:* Raw dataset binaries are not committed to this repository; `sklearn.datasets.fetch_olivetti_faces()` automatically downloads and caches `olivetti_py3.pkz` (~1.4 MB) into `~/scikit_learn_data` on first run.
 - **Stratified 60 / 20 / 20 Split (`GLOBAL_SEED = 42`):**
   - **Train:** `240` images (`6` per subject) — PCA is fit **strictly** on this split.
   - **Validation:** `80` images (`2` per subject).
@@ -148,7 +149,7 @@ $$v^{(t)} = \beta v^{(t-1)} + \nabla_{\theta} \mathcal{L}(\mathcal{B}_t), \qquad
 
 ## Verified Experimental Results
 
-### Block 1 — PCA via SVD & `sklearn` Equivalence (`block1_pca.ipynb`)
+### Block 1 — PCA via SVD & `sklearn` Equivalence (`eigenfaces_nn.ipynb`)
 
 - **Exact `sklearn.decomposition.PCA(svd_solver="full")` agreement:**
   - Max `|EVR diff|`: `0.000e+00`
@@ -163,14 +164,14 @@ $$v^{(t)} = \beta v^{(t-1)} + \nabla_{\theta} \mathcal{L}(\mathcal{B}_t), \qquad
 | **`95` ($k_{95}$)** | **`95.03%`** | — | **`43.1×`** |
 | `100` | `95.46%` | `0.002777` | `41.0×` |
 
-### Block 2 — Finite-Difference Gradient Check & Baseline (`block2_nn.ipynb`)
+### Block 2 — Finite-Difference Gradient Check & Baseline (`eigenfaces_nn.ipynb`)
 
 - **Gradient Check (Threshold `< 1e-6`):**
   - `dropout_p = 0.0` → `W1: 8.01e-09`, `b1: 3.06e-09`, `W2: 2.53e-09`, `b2: 1.45e-09` (**PASSED**)
   - `dropout_p = 0.3` → `W1: 5.98e-09`, `b1: 3.76e-09`, `W2: 2.45e-09`, `b2: 1.20e-09` (**PASSED**)
 - **Baseline Mini-Batch SGD (`1.50s`):** Train Acc `100.0%` | Val Acc `91.2%` | Test Acc `95.0%` (Test Loss `0.2742`)
 
-### Block 3 — Multi-Seed Experiments (`block3_experiments.ipynb`, 3 Seeds Each)
+### Block 3 — Multi-Seed Experiments (`eigenfaces_nn.ipynb`, 3 Seeds Each)
 
 #### Experiment 1: Optimizer Dynamics
 
@@ -215,9 +216,9 @@ python3 app.py
 
 Then open **http://127.0.0.1:8765** in your browser (optional flags: `--host 127.0.0.1`, `--port 8765`, `--no-browser`).
 
-### 3. Run the Notebooks
+### 3. Run the Notebook
 
-Open either the unified notebook [`eigenfaces_nn.ipynb`](eigenfaces_nn.ipynb) or the modular block notebooks (`block1_pca.ipynb`, `block2_nn.ipynb`, `block3_experiments.ipynb`) in Jupyter.
+Open [`eigenfaces_nn.ipynb`](eigenfaces_nn.ipynb) in Jupyter to walk through all three blocks end-to-end (PCA via SVD, 2-Layer NN + gradient checking, and 3-seed optimizer/dropout experiments).
 
 ---
 
@@ -248,10 +249,7 @@ The local server ([`app.py`](app.py)) exposes a zero-framework vanilla web inter
 │   ├── index.html             # Four-tab workbench layout
 │   ├── styles.css             # Darkroom slate + safelight amber styling
 │   └── app.js                 # 64x64 canvas renderers, SVG charts, morph & API wiring
-├── eigenfaces_nn.ipynb        # Combined notebook (Blocks 1–3)
-├── block1_pca.ipynb           # Block 1: PCA via SVD & Eigenfaces
-├── block2_nn.ipynb            # Block 2: 2-Layer NN & finite-difference check
-├── block3_experiments.ipynb   # Block 3: Optimizer & Dropout 3-seed experiments
+├── eigenfaces_nn.ipynb        # Unified notebook covering Blocks 1–3
 └── figures/
     ├── README.md              # Gallery & description of all notebook figures
     └── *.png                  # Saved matplotlib figures from Blocks 1–3

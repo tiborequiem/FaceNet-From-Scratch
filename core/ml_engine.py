@@ -1,6 +1,6 @@
 """Pure-NumPy Eigenfaces (PCA via SVD) and 2-Layer Neural Network engine.
 
-Mirrors the mathematical implementations in eigenfaces_nn.ipynb and block1/2/3 notebooks:
+Mirrors the mathematical implementations in eigenfaces_nn.ipynb:
 - Stratified 60/20/20 Olivetti Faces split (240 train / 80 val / 80 test)
 - PCAFromScratch via thin SVD on mean-centered training faces
 - TwoLayerNet (Linear -> ReLU -> Inverted Dropout -> Linear -> Softmax)
