@@ -37,7 +37,7 @@ This project solves that in three stages:
 ## Dataset & Leakage-Free Split
 
 - **Dataset:** AT&T Olivetti Faces (`N = 400`, `64 × 64` grayscale pixels in `[0, 1]`, `d = 4096`, `C = 40` classes).
-  - *Note:* Raw dataset binaries are not committed to this repository; `sklearn.datasets.fetch_olivetti_faces()` automatically downloads and caches `olivetti_py3.pkz` (~1.4 MB) into `~/scikit_learn_data` on first run.
+  - Bundled locally at [`data/olivetti_faces.npz`](data/olivetti_faces.npz) (`3.5 MB`) for fully offline execution, with `sklearn.datasets.fetch_olivetti_faces()` as an automatic fallback. See [`data/README.md`](data/README.md).
 - **Stratified 60 / 20 / 20 Split (`GLOBAL_SEED = 42`):**
   - **Train:** `240` images (`6` per subject) — PCA is fit **strictly** on this split.
   - **Validation:** `80` images (`2` per subject).
@@ -241,6 +241,9 @@ The local server ([`app.py`](app.py)) exposes a zero-framework vanilla web inter
 ├── requirements.txt           # Python dependencies (numpy, scikit-learn, matplotlib, jupyter)
 ├── .gitignore                 # Excludes bytecode, checkpoints, venvs & local caches
 ├── app.py                     # ThreadingHTTPServer entrypoint & REST JSON API
+├── data/
+│   ├── README.md              # Dataset schema & provenance
+│   └── olivetti_faces.npz     # Bundled AT&T Olivetti Faces archive (400 × 64 × 64)
 ├── core/
 │   ├── README.md              # Core ML engine & LabEngine API documentation
 │   └── ml_engine.py           # PCAFromScratch, TwoLayerNet, grad check, LabEngine
@@ -256,6 +259,7 @@ The local server ([`app.py`](app.py)) exposes a zero-framework vanilla web inter
 ```
 
 ### Sub-Directory READMEs
+- **[`data/README.md`](data/README.md)** — Bundled `olivetti_faces.npz` schema, shapes, and provenance.
 - **[`core/README.md`](core/README.md)** — Detailed API & math reference for `PCAFromScratch`, `TwoLayerNet`, `finite_difference_grad_check`, and `LabEngine`.
 - **[`web/README.md`](web/README.md)** — Frontend architecture, views, canvas pixel renderers, and backend endpoints.
 - **[`figures/README.md`](figures/README.md)** — Visual catalog and summary of generated experimental figures.

@@ -32,7 +32,7 @@ Multi-layer perceptron (`Linear -> ReLU -> [Inverted Dropout] -> Linear -> Softm
 ### 4. `LabEngine`
 Stateful backend singleton used by [`app.py`](../app.py):
 
-- Loads AT&T Olivetti Faces (`400 × 4096`, `40` subjects) and constructs the leakage-free stratified `60 / 20 / 20` split (`240` train / `80` val / `80` test, `GLOBAL_SEED = 42`).
+- Loads AT&T Olivetti Faces (`400 × 4096`, `40` subjects) via `load_olivetti_dataset()` from [`data/olivetti_faces.npz`](../data/olivetti_faces.npz) (falling back to `fetch_olivetti_faces()` if absent) and constructs the leakage-free stratified `60 / 20 / 20` split (`240` train / `80` val / `80` test, `GLOBAL_SEED = 42`).
 - Fits `PCAFromScratch` strictly on the training split and computes $k_{90}$, $k_{95} = 95$, and numerical agreement checks against `sklearn.decomposition.PCA(svd_solver="full")`.
 - Exposes methods consumed by the REST server:
   - `get_bootstrap()` — dataset metadata, variance curves, mean face, top 24 eigenfaces, 400-face 6D latent points, and compact uint8 base64 split images.

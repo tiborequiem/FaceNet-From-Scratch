@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import base64
 import time
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -22,6 +23,16 @@ GLOBAL_SEED = 42
 IMG_H = 64
 IMG_W = 64
 NUM_CLASSES = 40
+DEFAULT_DATASET_PATH = Path(__file__).resolve().parent.parent / "data" / "olivetti_faces.npz"
+
+
+def load_olivetti_dataset(dataset_path: Path = DEFAULT_DATASET_PATH) -> tuple[np.ndarray, np.ndarray]:
+    """Load Olivetti Faces from bundled NPZ archive, falling back to sklearn fetch."""
+    if dataset_path.is_file():
+        with np.load(dataset_path) as archive:
+            return archive["data"].astype(np.float64), archive["target"].astype(np.int64)
+    olivetti = fetch_olivetti_faces()
+    return olivetti.data.astype(np.float64), olivetti.target.astype(np.int64)
 
 
 def one_hot(y: np.ndarray, num_classes: int) -> np.ndarray:
@@ -287,9 +298,7 @@ class LabEngine:
     """Singleton state holding Olivetti splits, fitted PCAFromScratch, and API operations."""
 
     def __init__(self) -> None:
-        olivetti = fetch_olivetti_faces()
-        self.X_raw = olivetti.data.astype(np.float64)
-        self.y_raw = olivetti.target.astype(np.int64)
+        self.X_raw, self.y_raw = load_olivetti_dataset()
 
         X_trainval, X_test, y_trainval, y_test = train_test_split(
             self.X_raw, self.y_raw, test_size=0.20, stratify=self.y_raw, random_state=GLOBAL_SEED
